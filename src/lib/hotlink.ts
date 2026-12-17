@@ -55,9 +55,18 @@ export function encodePages(images: string[]): PageSource | null {
 /** Marks a chapter whose pages come through our own route /px/h (Hitomi will not answer a browser on another site). */
 export const HITOMI_PROXY = "px:hitomi";
 
+/** MangaDex refuses browsers on other sites, so its chapters (`md:<chapter id>`) come through our own route /px/m too. */
+export const mangadexIdOf = (srcBase: string | null | undefined): string | null => {
+  const m = /^md:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(srcBase ?? "");
+  return m ? m[1] : null;
+};
+
 /** The address of every page of a chapter, in order; null when nothing usable is stored or it does not cover every page. */
-export function pageUrls(src: { srcBase?: string | null; srcExts?: string | null }, pageCount: number, publicId: number): string[] | null {
+export function pageUrls(src: { srcBase?: string | null; srcExts?: string | null; srcOff?: boolean | null }, pageCount: number, publicId: number): string[] | null {
   const { srcBase, srcExts } = src;
+  if (src.srcOff) return null; // the link check found this address broken
+  const md = mangadexIdOf(srcBase);
+  if (md) return pageCount > 0 && pageCount <= 9999 ? Array.from({ length: pageCount }, (_, i) => `/px/m/${md}/${i + 1}.jpg`) : null;
   if (srcBase === HITOMI_PROXY) return pageCount > 0 && pageCount <= 9999 ? Array.from({ length: pageCount }, (_, i) => `/px/h/${publicId}/${i + 1}.avif`) : null;
   if (!srcBase || !srcExts || !safeBase(srcBase) || srcExts.length !== pageCount || !/^[jpgwb]+$/.test(srcExts)) return null;
   return Array.from({ length: pageCount }, (_, i) => `${srcBase}${i + 1}.${EXT[srcExts[i]]}`);

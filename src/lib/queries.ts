@@ -360,7 +360,7 @@ export const getReaderData = cache(async (publicId: number, chapterNumber: numbe
     prisma.chapter.findMany({ where: { workId: work.id, status: "READY" }, orderBy: { number: "asc" }, select: { number: true, title: true, pageCount: true } }),
   );
   const current = await db(() =>
-    prisma.chapter.findFirst({ where: { workId: work.id, status: "READY", number: chapterNumber }, select: { id: true, number: true, title: true, pageData: true, srcBase: true, srcExts: true } }),
+    prisma.chapter.findFirst({ where: { workId: work.id, status: "READY", number: chapterNumber }, select: { id: true, number: true, title: true, pageData: true, srcBase: true, srcExts: true, srcOff: true } }),
   );
   if (!current) return null;
   const i = chapters.findIndex((c) => c.number === chapterNumber);

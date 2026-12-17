@@ -44,3 +44,11 @@ test("a Hitomi chapter points at our own proxy route, one address per page", () 
   assert.deepEqual(pageUrls({ srcBase: "px:hitomi" }, 3, 77), ["/px/h/77/1.avif", "/px/h/77/2.avif", "/px/h/77/3.avif"]);
   assert.equal(pageUrls({ srcBase: "px:hitomi" }, 0, 77), null);
 });
+
+test("a MangaDex chapter points at our own route, and a switched-off address is not used", () => {
+  const id = "6928ebb6-804f-4cf9-af5b-dd9337b75022";
+  assert.deepEqual(pageUrls({ srcBase: `md:${id}` }, 2, 5), [`/px/m/${id}/1.jpg`, `/px/m/${id}/2.jpg`]);
+  assert.equal(pageUrls({ srcBase: "md:not-a-uuid" }, 2, 5), null);
+  assert.equal(pageUrls({ srcBase: `md:${id}`, srcOff: true }, 2, 5), null);
+  assert.equal(pageUrls({ srcBase: base, srcExts: "ww", srcOff: true }, 2, 5), null);
+});

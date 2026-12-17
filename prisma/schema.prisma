@@ -187,6 +187,11 @@ model Chapter {
   /// where the source site serves this chapter's page images from (see src/lib/hotlink.ts): the folder, and one file-type letter per page
   srcBase String?
   srcExts String?
+  /// the periodic link check (src/lib/hotlink-health.ts): when it last ran, how many checks in a row failed, and whether
+  /// the address is switched off for this chapter (the reader then uses our own copy only)
+  srcCheckedAt DateTime?
+  srcFails     Int      @default(0)
+  srcOff       Boolean  @default(false)
   /// total stored bytes for this chapter
   bytes Int @default(0)
   /// perceptual hash of the first page (cross-source dedupe)
