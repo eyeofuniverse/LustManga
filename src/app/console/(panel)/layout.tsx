@@ -35,6 +35,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { href: "/console/tags", label: "Tags & safety", icon: "tags", group: "Catalogue" },
     { href: "/console/runs", label: "Ingest runs", icon: "runs", group: "System", badge: failed || undefined },
     ...(hasRole(me, "ADMIN") ? [{ href: "/console/servers", label: "Servers", icon: "servers" as const, group: "System", badge: serverIssues || undefined }] : []),
+    ...(hasRole(me, "ADMIN") ? [{ href: "/console/links", label: "Link health", icon: "links" as const, group: "System" }] : []),
     { href: "/console/audit", label: "Audit log", icon: "audit", group: "System" },
   ];
 

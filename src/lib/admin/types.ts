@@ -180,3 +180,51 @@ export interface AuditData {
   q: string;
   actors: string[];
 }
+
+/* ───────── link health (hotlinked page images) ───────── */
+
+export interface LinkChapterRow {
+  id: string;
+  number: number;
+  publicId: number;
+  title: string;
+  language: string;
+  /** where the pages are loaded from: "hitomi", "mangadex" or the source's host */
+  where: string;
+  fails: number;
+  checkedAt: Date | null;
+}
+export interface LinkSourceRow {
+  where: string;
+  healthy: number;
+  suspect: number;
+  off: number;
+  unchecked: number;
+}
+export interface LinkEventRow {
+  id: string;
+  at: Date;
+  action: string;
+  chapterId: string;
+  diff: unknown;
+}
+export interface LinkHealthData {
+  now: number;
+  mode: "off" | "test" | "on";
+  testWorks: number;
+  /** the summary of the last 5-minute batch (null before the first one) */
+  last: { at: string; checked: number; ok: number; unknown: number; broken: number; repaired: number; off: number; recovered: number; ms: number } | null;
+  /** chapters with a saved address / ready chapters with none (those are read from our own copy only) */
+  linked: number;
+  ownOnly: number;
+  checkedRecently: number;
+  dueNow: number;
+  checkedLast24h: number;
+  /** how many days one full pass over the library takes */
+  passDays: number;
+  sources: LinkSourceRow[];
+  suspect: LinkChapterRow[];
+  off: LinkChapterRow[];
+  offCount: number;
+  events: LinkEventRow[];
+}
