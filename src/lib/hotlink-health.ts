@@ -214,9 +214,9 @@ export async function dueChapters(limit: number): Promise<DueChapter[]> {
       SELECT c.id, c."workId", w."publicId", w."titleNorm", w.language, c."pageCount", c."srcBase", c."srcExts", c."srcFails", c."srcOff", c.phash, c."sourceChapterId"
       FROM "Chapter" c JOIN "Work" w ON w.id = c."workId"
       WHERE c."srcBase" IS NOT NULL AND c.status = 'READY' AND w.publish = 'PUBLISHED' AND (
-           (NOT c."srcOff" AND c."srcFails" = 0 AND (c."srcCheckedAt" IS NULL OR c."srcCheckedAt" < now() - make_interval(days => ${RECHECK_OK_DAYS})))
-        OR (NOT c."srcOff" AND c."srcFails" > 0 AND c."srcCheckedAt" < now() - make_interval(mins => ${RECHECK_FAIL_MINUTES}))
-        OR (c."srcOff" AND c."srcCheckedAt" < now() - make_interval(days => ${RECHECK_OFF_DAYS})))
+           (NOT c."srcOff" AND c."srcFails" = 0 AND (c."srcCheckedAt" IS NULL OR c."srcCheckedAt" < now() - make_interval(days => ${RECHECK_OK_DAYS}::int)))
+        OR (NOT c."srcOff" AND c."srcFails" > 0 AND c."srcCheckedAt" < now() - make_interval(mins => ${RECHECK_FAIL_MINUTES}::int))
+        OR (c."srcOff" AND c."srcCheckedAt" < now() - make_interval(days => ${RECHECK_OFF_DAYS}::int)))
       ORDER BY (c."srcFails" > 0) DESC, c."srcCheckedAt" NULLS FIRST
       LIMIT ${limit}`),
   );

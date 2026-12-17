@@ -1,0 +1,13 @@
+[Unit]
+Description=Check hotlinked page images and repair broken ones (LustPages)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# the same secret the health agent uses (VPS_AGENT_SECRET); the app answers anyone else with a plain 404
+EnvironmentFile=/etc/lp-agent.env
+ExecStart=/usr/bin/curl -sS -m 200 -X POST -H "Host: lustpages.com" -H "Authorization: Bearer ${VPS_AGENT_SECRET}" http://127.0.0.1:80/api/internal/hotlink
+TimeoutStartSec=220
+NoNewPrivileges=yes
+PrivateTmp=yes
