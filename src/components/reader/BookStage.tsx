@@ -447,7 +447,11 @@ export function BookStage({ ref, slides, pages, index, rtl, brightness, backgrou
 function PageImg({ page, n, w, h, eager, edge }: { page: ReaderPage | undefined; n: number; w: number; h: number; eager: boolean; edge: "left" | "right" | null }) {
   const [state, setState] = useState<"loading" | "ok" | "fail">("loading");
   const [tries, setTries] = useState(0);
+  // the addresses to try in order: the source site's, then our own copy. A tap on "retry" starts from the first again.
+  const [step, setStep] = useState(0);
   if (!page) return null;
+  const chain = [page.src, ...(page.alt ?? [])];
+  const at = Math.min(step, chain.length - 1);
   return (
     <div
       className="relative shrink-0 overflow-hidden bg-neutral-900 ring-1 ring-white/10"
@@ -463,7 +467,8 @@ function PageImg({ page, n, w, h, eager, edge }: { page: ReaderPage | undefined;
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         key={tries}
-        src={tries ? `${page.src}?r=${tries}` : page.src}
+        src={tries && at === chain.length - 1 ? `${chain[at]}?r=${tries}` : chain[at]}
+        referrerPolicy="no-referrer"
         alt={`Page ${n}`}
         width={page.w || undefined}
         height={page.h || undefined}
@@ -472,10 +477,10 @@ function PageImg({ page, n, w, h, eager, edge }: { page: ReaderPage | undefined;
         draggable={false}
         className="absolute inset-0 h-full w-full select-none"
         onLoad={() => setState("ok")}
-        onError={() => setState("fail")}
+        onError={() => (at < chain.length - 1 ? setStep(at + 1) : setState("fail"))}
       />
       {state === "fail" && (
-        <button type="button" onClick={() => { setState("loading"); setTries((t) => t + 1); }} className="absolute inset-0 z-10 grid place-items-center bg-black/60 text-sm font-semibold text-white/80" aria-label={`Reload page ${n}`}>
+        <button type="button" onClick={() => { setState("loading"); setStep(0); setTries((t) => t + 1); }} className="absolute inset-0 z-10 grid place-items-center bg-black/60 text-sm font-semibold text-white/80" aria-label={`Reload page ${n}`}>
           <span className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3">
             <RotateCw className="h-5 w-5" /> Page {n} failed to load. Tap to retry
           </span>

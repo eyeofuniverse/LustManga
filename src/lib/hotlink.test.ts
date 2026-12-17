@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { encodePages, pageUrls, safeBase, hotlinkApplies } from "./hotlink";
+
+const base = "https://m11.hentaiera.com/003/abcdef123/";
+
+test("a regular gallery round-trips through the compact form", () => {
+  const images = [`${base}1.webp`, `${base}2.jpg`, `${base}3.png`, `${base}4.gif`];
+  const enc = encodePages(images)!;
+  assert.deepEqual(enc, { base, exts: "wjpg" });
+  assert.deepEqual(pageUrls({ srcBase: enc.base, srcExts: enc.exts }, 4), images);
+});
+
+test("addresses that do not follow the n.ext shape are not kept", () => {
+  assert.equal(encodePages([]), null);
+  assert.equal(encodePages([`${base}1.webp`, `${base}3.webp`]), null); // a page missing
+  assert.equal(encodePages([`${base}1.webp`, `https://other.example/2.webp`]), null); // a different folder
+  assert.equal(encodePages([`${base}a.webp`]), null);
+  assert.equal(encodePages([`${base}1.svg`]), null);
+});
+
+test("only plain https folders are accepted", () => {
+  assert.equal(safeBase(base), true);
+  for (const bad of ["http://x.com/a/", "https://x.com/a", "https://u:p@x.com/a/", 'https://x.com/a"/', "https://x.com/a b/", "javascript:alert(1)//", "https://x.com/a/?q=1/", 5, null]) {
+    assert.equal(safeBase(bad), false, String(bad));
+  }
+});
+
+test("stored addresses are used only when they cover every page", () => {
+  assert.equal(pageUrls({ srcBase: base, srcExts: "ww" }, 3), null);
+  assert.equal(pageUrls({ srcBase: base, srcExts: "wx" }, 2), null);
+  assert.equal(pageUrls({ srcBase: null, srcExts: "ww" }, 2), null);
+  assert.equal(pageUrls({ srcBase: "http://x.com/a/", srcExts: "ww" }, 2), null);
+});
+
+test("the switch: off by default, test lists works, on covers all", () => {
+  assert.equal(hotlinkApplies({ mode: "off", works: new Set([5]) }, 5), false);
+  assert.equal(hotlinkApplies({ mode: "test", works: new Set([5]) }, 5), true);
+  assert.equal(hotlinkApplies({ mode: "test", works: new Set([5]) }, 6), false);
+  assert.equal(hotlinkApplies({ mode: "on", works: new Set() }, 6), true);
+});

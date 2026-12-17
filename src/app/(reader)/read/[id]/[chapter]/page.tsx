@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getReaderData } from "@/lib/queries";
 import { pagesOf } from "@/lib/pages";
 import { cdn } from "@/lib/cdn";
+import { hotlinkApplies, hotlinkMode, pageUrls, type HotlinkMode } from "@/lib/hotlink";
 import { workHref } from "@/lib/format";
 import { flatParams, idParam, intParam } from "@/lib/url";
 import { cookies } from "next/headers";
@@ -41,9 +42,16 @@ export default async function ReadPage({ params, searchParams }: { params: Param
     notFound();
   }
 
-  const pages = pagesOf({ id: data.current.id, pageData: data.current.pageData }, data.work.mediaId).map((p) => ({
+  const own = pagesOf({ id: data.current.id, pageData: data.current.pageData }, data.work.mediaId);
+  // Pages straight from the source site when that is switched on for this work and its addresses are known; our own
+  // copy is then only the fallback (and the only source for a work that has no address yet).
+  const hotlinked = hotlinkApplies(await hotlinkMode().catch((): HotlinkMode => ({ mode: "off", works: new Set() })), data.work.publicId)
+    ? pageUrls(data.current, own.length)
+    : null;
+  const pages = own.map((p, i) => ({
     n: p.n,
-    src: cdn(p.key)!,
+    src: hotlinked ? hotlinked[i] : cdn(p.key)!,
+    alt: hotlinked ? [cdn(p.key)!] : undefined,
     w: p.width,
     h: p.height,
   }));

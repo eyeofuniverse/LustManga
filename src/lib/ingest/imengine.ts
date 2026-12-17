@@ -7,6 +7,7 @@ import { attachSource, findDuplicate, findSimilar, normTitle, recordCandidate } 
 import * as im from "@/lib/sources/imengine";
 import { LANGUAGES, langCode } from "@/lib/sources/hitomi";
 import { statsToFields } from "@/lib/signals";
+import { encodePages } from "@/lib/hotlink";
 import { cleanTitle } from "@/lib/titles";
 import {
   Budget,
@@ -143,8 +144,11 @@ async function processGallery(id: string, seed: number, listLang: string | null,
 
   await db(() => prisma.chapter.createMany({ data: [{ workId: work.id, number: 1, sourceChapterId: id }], skipDuplicates: true }));
   const chapter = await db(() =>
-    prisma.chapter.findUniqueOrThrow({ where: { workId_number: { workId: work.id, number: 1 } }, select: { id: true, status: true, attempts: true } }),
+    prisma.chapter.findUniqueOrThrow({ where: { workId_number: { workId: work.id, number: 1 } }, select: { id: true, status: true, attempts: true, srcBase: true } }),
   );
+  // remember where the source serves the pages from, so the reader can load them straight from there (src/lib/hotlink.ts)
+  const enc = chapter.srcBase ? null : encodePages(g.images);
+  if (enc) await db(() => prisma.chapter.update({ where: { id: chapter.id }, data: { srcBase: enc.base, srcExts: enc.exts } }));
   if (chapter.status !== "READY" && chapter.attempts < MAX_ATTEMPTS) {
     try {
       await storeChapterPages(

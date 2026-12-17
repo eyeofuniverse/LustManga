@@ -80,6 +80,8 @@ export function Reader({ work, chapter, pages, prev, next, chapters, startPage, 
   const [hint, setHint] = useState(false);
   const [toast, setToast] = useState(false);
   const [bust, setBust] = useState<Record<number, number>>({});
+  // per page: which of its addresses is being tried (0 = the first; the next ones are the fallbacks)
+  const [srcStep, setSrcStep] = useState<Record<number, number>>({});
   const [failed, setFailed] = useState<Set<number>>(new Set());
   const markFailed = (n: number, bad: boolean) =>
     setFailed((f) => {
@@ -454,13 +456,16 @@ export function Reader({ work, chapter, pages, prev, next, chapters, startPage, 
         <div className="mx-auto" style={{ maxWidth: prefs.width, filter: `brightness(var(--reader-dim))` }} onClick={(e) => !(e.target as HTMLElement).closest("button,a") && setUi((u) => !u)}>
           {pages.map((p) => {
             const near = p.n >= at - BEFORE && p.n <= at + AFTER;
+            const chain = [p.src, ...(p.alt ?? [])];
+            const k = Math.min(srcStep[p.n] ?? 0, chain.length - 1);
             return (
               <Fragment key={p.n}>
               <div id={`pg-${p.n}`} data-n={p.n} className="relative w-full bg-neutral-950" style={{ aspectRatio: `${p.w || 800} / ${p.h || 1200}` }}>
                 {near && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={bust[p.n] ? `${p.src}?r=${bust[p.n]}` : p.src}
+                    src={bust[p.n] && k === chain.length - 1 ? `${chain[k]}?r=${bust[p.n]}` : chain[k]}
+                    referrerPolicy="no-referrer"
                     alt={`Page ${p.n}`}
                     width={p.w || undefined}
                     height={p.h || undefined}
@@ -468,13 +473,16 @@ export function Reader({ work, chapter, pages, prev, next, chapters, startPage, 
                     decoding="async"
                     draggable={false}
                     className="absolute inset-0 h-full w-full select-none"
-                    onError={() => markFailed(p.n, true)}
+                    onError={() => (k < chain.length - 1 ? setSrcStep((s) => ({ ...s, [p.n]: k + 1 })) : markFailed(p.n, true))}
                     onLoad={() => markFailed(p.n, false)}
                   />
                 )}
                 <button
                   type="button"
-                  onClick={() => setBust((b) => ({ ...b, [p.n]: (b[p.n] ?? 0) + 1 }))}
+                  onClick={() => {
+                    setSrcStep((s) => ({ ...s, [p.n]: 0 }));
+                    setBust((b) => ({ ...b, [p.n]: (b[p.n] ?? 0) + 1 }));
+                  }}
                   className={`absolute inset-0 grid place-items-center text-sm font-semibold text-white/70 transition ${failed.has(p.n) ? "z-10 opacity-100" : "pointer-events-none -z-0 opacity-0 focus-visible:z-10 focus-visible:opacity-100"}`}
                   aria-label={`Reload page ${p.n}`}
                 >

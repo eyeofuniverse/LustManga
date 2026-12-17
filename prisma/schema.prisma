@@ -184,6 +184,9 @@ model Chapter {
   /// compact per-page data: [[width, height, bytes, ext?], ...] in reading order. Keys are derived
   /// (w/{mediaId}/{chapterId}/{n}.{ext}) so a page costs bytes, not a database row.
   pageData Json?
+  /// where the source site serves this chapter's page images from (see src/lib/hotlink.ts): the folder, and one file-type letter per page
+  srcBase String?
+  srcExts String?
   /// total stored bytes for this chapter
   bytes Int @default(0)
   /// perceptual hash of the first page (cross-source dedupe)
