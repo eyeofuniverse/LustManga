@@ -52,9 +52,13 @@ export function encodePages(images: string[]): PageSource | null {
   return { base, exts };
 }
 
+/** Marks a chapter whose pages come through our own route /px/h (Hitomi will not answer a browser on another site). */
+export const HITOMI_PROXY = "px:hitomi";
+
 /** The address of every page of a chapter, in order; null when nothing usable is stored or it does not cover every page. */
-export function pageUrls(src: { srcBase?: string | null; srcExts?: string | null }, pageCount: number): string[] | null {
+export function pageUrls(src: { srcBase?: string | null; srcExts?: string | null }, pageCount: number, publicId: number): string[] | null {
   const { srcBase, srcExts } = src;
+  if (srcBase === HITOMI_PROXY) return pageCount > 0 && pageCount <= 9999 ? Array.from({ length: pageCount }, (_, i) => `/px/h/${publicId}/${i + 1}.avif`) : null;
   if (!srcBase || !srcExts || !safeBase(srcBase) || srcExts.length !== pageCount || !/^[jpgwb]+$/.test(srcExts)) return null;
   return Array.from({ length: pageCount }, (_, i) => `${srcBase}${i + 1}.${EXT[srcExts[i]]}`);
 }

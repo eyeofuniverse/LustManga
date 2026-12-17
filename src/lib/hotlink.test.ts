@@ -8,7 +8,7 @@ test("a regular gallery round-trips through the compact form", () => {
   const images = [`${base}1.webp`, `${base}2.jpg`, `${base}3.png`, `${base}4.gif`];
   const enc = encodePages(images)!;
   assert.deepEqual(enc, { base, exts: "wjpg" });
-  assert.deepEqual(pageUrls({ srcBase: enc.base, srcExts: enc.exts }, 4), images);
+  assert.deepEqual(pageUrls({ srcBase: enc.base, srcExts: enc.exts }, 4, 1), images);
 });
 
 test("addresses that do not follow the n.ext shape are not kept", () => {
@@ -27,10 +27,10 @@ test("only plain https folders are accepted", () => {
 });
 
 test("stored addresses are used only when they cover every page", () => {
-  assert.equal(pageUrls({ srcBase: base, srcExts: "ww" }, 3), null);
-  assert.equal(pageUrls({ srcBase: base, srcExts: "wx" }, 2), null);
-  assert.equal(pageUrls({ srcBase: null, srcExts: "ww" }, 2), null);
-  assert.equal(pageUrls({ srcBase: "http://x.com/a/", srcExts: "ww" }, 2), null);
+  assert.equal(pageUrls({ srcBase: base, srcExts: "ww" }, 3, 1), null);
+  assert.equal(pageUrls({ srcBase: base, srcExts: "wx" }, 2, 1), null);
+  assert.equal(pageUrls({ srcBase: null, srcExts: "ww" }, 2, 1), null);
+  assert.equal(pageUrls({ srcBase: "http://x.com/a/", srcExts: "ww" }, 2, 1), null);
 });
 
 test("the switch: off by default, test lists works, on covers all", () => {
@@ -38,4 +38,9 @@ test("the switch: off by default, test lists works, on covers all", () => {
   assert.equal(hotlinkApplies({ mode: "test", works: new Set([5]) }, 5), true);
   assert.equal(hotlinkApplies({ mode: "test", works: new Set([5]) }, 6), false);
   assert.equal(hotlinkApplies({ mode: "on", works: new Set() }, 6), true);
+});
+
+test("a Hitomi chapter points at our own proxy route, one address per page", () => {
+  assert.deepEqual(pageUrls({ srcBase: "px:hitomi" }, 3, 77), ["/px/h/77/1.avif", "/px/h/77/2.avif", "/px/h/77/3.avif"]);
+  assert.equal(pageUrls({ srcBase: "px:hitomi" }, 0, 77), null);
 });

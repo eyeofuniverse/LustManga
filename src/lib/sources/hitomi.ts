@@ -130,6 +130,30 @@ export function retryDelayMs(attempt: number, retryAfter?: string | null, jitter
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * One page for a visitor's browser (see app/px/h): the bytes and their type, fetched with the headers Hitomi's image servers
+ * insist on. Same gate and the same prefix refresh as `downloadPage`, but fewer, quicker tries because someone is waiting.
+ */
+export async function fetchPageBytes(f: Pick<HFile, "hash" | "hasavif" | "haswebp">): Promise<{ body: Buffer; type: string }> {
+  let g = await loadGG();
+  let last = "no response";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const got = await inFlight(async () => {
+      const res = await fetch(imageUrl(f as HFile, g), { headers: { "user-agent": UA, ...HEADERS }, signal: AbortSignal.timeout(20_000) });
+      return { status: res.status, ok: res.ok, type: res.headers.get("content-type") ?? "image/avif", body: res.ok ? Buffer.from(await res.arrayBuffer()) : null };
+    }).catch(() => ({ status: 0, ok: false, type: "", body: null as Buffer | null }));
+    if (got.ok && got.body) return { body: got.body, type: got.type };
+    last = `HTTP ${got.status}`;
+    if (got.status === 404 && attempt === 0) {
+      g = await loadGG(true);
+      continue;
+    }
+    if (got.status === 404) break;
+    await sleep(400 * (attempt + 1));
+  }
+  throw new Error(last);
+}
+
+/**
  * Download one page. If the URL 404s the gg.js prefix has probably rotated: refresh it once and retry. A 429, a 5xx or a
  * network error is retried with a growing wait, and the error that finally escapes says which one it was (it used to be
  * a bare "download failed", which hid the cause).

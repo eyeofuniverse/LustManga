@@ -46,7 +46,7 @@ export default async function ReadPage({ params, searchParams }: { params: Param
   // Pages straight from the source site when that is switched on for this work and its addresses are known; our own
   // copy is then only the fallback (and the only source for a work that has no address yet).
   const hotlinked = hotlinkApplies(await hotlinkMode().catch((): HotlinkMode => ({ mode: "off", works: new Set() })), data.work.publicId)
-    ? pageUrls(data.current, own.length)
+    ? pageUrls(data.current, own.length, data.work.publicId)
     : null;
   const pages = own.map((p, i) => ({
     n: p.n,
