@@ -240,7 +240,7 @@ async function processManga(
     await db(() =>
       prisma.chapter.createMany({
         data: picked.map(({ number, ch }) => ({
-          workId: work.id, number, volume: ch.attributes.volume, title: ch.attributes.title, sourceChapterId: ch.id,
+          workId: work.id, number, volume: ch.attributes.volume, title: ch.attributes.title, sourceChapterId: ch.id, srcBase: `md:${ch.id}`,
         })),
         skipDuplicates: true,
       }),

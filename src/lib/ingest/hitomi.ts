@@ -6,6 +6,7 @@ import { slug, upsertTags } from "@/lib/tags";
 import { cleanTitle } from "@/lib/titles";
 import { attachSource, findDuplicate, findSimilar, normTitle, recordCandidate } from "@/lib/dedupe";
 import * as hm from "@/lib/sources/hitomi";
+import { HITOMI_PROXY } from "@/lib/hotlink";
 import type { HGallery } from "@/lib/sources/hitomi";
 import {
   Budget,
@@ -156,7 +157,7 @@ async function processGallery(id: number, seed: number, c: Ctx): Promise<void> {
   if (work.publish === "REJECTED") return;
 
   await db(() =>
-    prisma.chapter.createMany({ data: [{ workId: work.id, number: 1, sourceChapterId: externalId }], skipDuplicates: true }),
+    prisma.chapter.createMany({ data: [{ workId: work.id, number: 1, sourceChapterId: externalId, srcBase: HITOMI_PROXY }], skipDuplicates: true }),
   );
   const chapter = await db(() =>
     prisma.chapter.findUniqueOrThrow({ where: { workId_number: { workId: work.id, number: 1 } }, select: { id: true, status: true, attempts: true } }),
