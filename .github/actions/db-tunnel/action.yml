@@ -1,0 +1,24 @@
+name: Database tunnel
+description: >
+  Opens a tunnel to the LustPages database (a Postgres container on the LP-Group server, not reachable from the internet).
+  The key may only forward to 127.0.0.1:5432 on that server and has no shell. The database is then at 127.0.0.1:15432.
+inputs:
+  key:
+    description: the private key of the tunnel account
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TUNNEL_KEY: ${{ inputs.key }}
+      run: |
+        set -euo pipefail
+        install -d -m 700 ~/.ssh
+        printf '%s\n' "$TUNNEL_KEY" > ~/.ssh/lp_tunnel && chmod 600 ~/.ssh/lp_tunnel
+        # the server's own host key (public), so the tunnel can only ever reach that server
+        echo "159.69.13.162 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPCkh9gsVYazrTMUDfflx9nfg1LPxsoSSTYm4unZv+St" > ~/.ssh/lp_known_hosts
+        # restarted if it drops, so a long job does not lose the database
+        nohup bash -c 'while true; do ssh -i ~/.ssh/lp_tunnel -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/lp_known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=20 -o ServerAliveCountMax=3 -N -L 127.0.0.1:15432:127.0.0.1:5432 lptunnel@159.69.13.162; sleep 2; done' > /tmp/lp-tunnel.log 2>&1 &
+        for i in $(seq 1 30); do (echo > /dev/tcp/127.0.0.1/15432) 2>/dev/null && echo "database tunnel is up" && exit 0; sleep 1; done
+        echo "database tunnel did not come up"; cat /tmp/lp-tunnel.log; exit 1
