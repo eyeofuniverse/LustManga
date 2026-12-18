@@ -18,7 +18,7 @@ const pct = Math.min(100, Math.max(0.01, (sample * 8 * 100) / Math.max(est, 1)))
 const chapters = await prisma.$queryRaw<{ id: string; pageData: unknown; mediaId: string }[]>`
   SELECT c.id, c."pageData", w."mediaId" FROM "Chapter" c TABLESAMPLE SYSTEM (${pct}::float4)
   JOIN "Work" w ON w.id = c."workId"
-  WHERE c.status = 'READY' AND c."pageData" IS NOT NULL ORDER BY random() LIMIT ${sample}`;
+  WHERE c.status = 'READY' AND c."pageData" IS NOT NULL AND c."srcOnly" = false ORDER BY random() LIMIT ${sample}`;
 const targets = chapters.flatMap((c) => {
   const pages = pagesOf(c, c.mediaId);
   return pages.length ? [{ chapterId: c.id, key: pages[Math.floor(Math.random() * pages.length)].key }] : [];

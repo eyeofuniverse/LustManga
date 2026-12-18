@@ -1,5 +1,6 @@
 import { prisma, db } from "@/lib/db";
 import { pool } from "@/lib/http";
+import { skipCopyNow } from "@/lib/hotlink";
 import { toWebp } from "@/lib/images";
 import { r2Put } from "@/lib/r2";
 import {
@@ -77,7 +78,10 @@ async function storeChapter(
   stats: IngestStats,
   budget: Budget,
   log: (m: string) => void,
+  heldForReview = false,
 ): Promise<void> {
+  const base = `md:${src.id}`;
+  await db(() => prisma.chapter.updateMany({ where: { id: chapterId, srcBase: null }, data: { srcBase: base } }));
   await storeChapterPages(
     work,
     chapterId,
@@ -88,6 +92,7 @@ async function storeChapter(
     budget,
     log,
     PAGE_CONCURRENCY,
+    !(await skipCopyNow(base, heldForReview)), // no stored copy: the pages come through /px/m
   );
 }
 
@@ -257,7 +262,7 @@ async function processManga(
     await pool(todo, CHAPTER_CONCURRENCY, async (row) => {
       if (budget.expired) return;
       try {
-        await storeChapter(work, row.id, srcByNumber.get(row.number)!, stats, budget, o.log);
+        await storeChapter(work, row.id, srcByNumber.get(row.number)!, stats, budget, o.log, work.needsReview);
       } catch (e) {
         stats.errors.push(`chapter ${srcByNumber.get(row.number)!.id}: ${(e as Error).message}`);
       }

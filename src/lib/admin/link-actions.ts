@@ -34,3 +34,13 @@ export async function recheckChapterAction(fd: FormData): Promise<Result> {
   revalidatePath("/console/links");
   return { ok: true, message: "Back on the link check: the address is tried again within minutes." };
 }
+
+/** New imports: store our own copy as well (true), or only keep the source address (false, the default). Existing chapters are untouched. */
+export async function setKeepCopyAction(fd: FormData): Promise<Result> {
+  const me = await requireAdmin("ADMIN");
+  const keep = String(fd.get("keep") ?? "") === "true";
+  await prisma.setting.upsert({ where: { key: "hotlink.keepCopy" }, create: { key: "hotlink.keepCopy", value: keep }, update: { value: keep } });
+  await prisma.auditLog.create({ data: { actorId: me.id, actorEmail: me.email, action: "hotlink.keep-copy", targetType: "setting", targetId: "hotlink.keepCopy", diff: { keep } } }).catch(() => {});
+  revalidatePath("/console/links");
+  return { ok: true, message: keep ? "New imports will be stored in our own storage again (within a minute)." : "New imports will keep only the source address (within a minute)." };
+}

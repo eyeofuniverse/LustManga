@@ -2,7 +2,7 @@ import Link from "@/components/site/Link";
 import { CheckCircle2, Link2, Link2Off, RefreshCw, Timer, Wrench } from "lucide-react";
 import type { LinkChapterRow, LinkEventRow, LinkHealthData } from "@/lib/admin/types";
 import { ago, duration, stamp } from "@/lib/admin/format";
-import { recheckChapterAction, setHotlinkModeAction } from "@/lib/admin/link-actions";
+import { recheckChapterAction, setHotlinkModeAction, setKeepCopyAction } from "@/lib/admin/link-actions";
 import { ActionForm } from "../ActionForm";
 import { AutoRefresh } from "../AutoRefresh";
 import { Badge, Card, Empty, Note, PageHeader, SectionTitle, Split, Stat, type Tone } from "../ui";
@@ -29,6 +29,8 @@ function describe(e: LinkEventRow): { tone: Tone; label: string; detail: string 
       return { tone: "good", label: "Source came back", detail: null };
     case "hotlink.mode":
       return { tone: "info", label: `Mode set to ${s("mode") ?? "?"}`, detail: null };
+    case "hotlink.keep-copy":
+      return { tone: "info", label: d.keep === true ? "New imports stored again" : "New imports keep only the source address", detail: null };
     case "hotlink.recheck":
       return { tone: "info", label: "Put back on the check", detail: null };
     default:
@@ -100,7 +102,7 @@ export function LinksView({ d }: { d: LinkHealthData }) {
               </ActionForm>
             )}
             {d.mode !== "off" && (
-              <ActionForm action={setHotlinkModeAction} danger confirm={{ title: "Go back to our own copy only?", message: "Readers load every page from our stored copy again. Use this if a source starts failing or misbehaving. Nothing is deleted.", confirmLabel: "Switch off" }}>
+              <ActionForm action={setHotlinkModeAction} danger confirm={{ title: "Go back to our own copy only?", message: `Readers load every page from our stored copy again. Use this if a source starts failing or misbehaving. Nothing is deleted. ${n(d.sourceOnly)} chapters were imported without a stored copy, and those keep loading from their source.`, confirmLabel: "Switch off" }}>
                 <input type="hidden" name="mode" value="off" />
                 <button className="c-btn-bad">Switch off</button>
               </ActionForm>
@@ -108,6 +110,31 @@ export function LinksView({ d }: { d: LinkHealthData }) {
           </div>
         </div>
       </Card>
+
+      <Card className="mb-5">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div className="min-w-0 flex-1 basis-60">
+            <h2 className="font-display text-base font-bold">{d.keepCopy ? "New imports are stored in our own storage" : "New imports keep only the source address"}</h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted">
+              {d.keepCopy
+                ? "Every page of a new chapter is also uploaded to R2, as before hotlinking. This is the safe choice, and it adds to the R2 bill."
+                : "A new chapter from a source that serves its own pages is checked and measured but not uploaded, so R2 stops growing. Works held for review, and sources that cannot be hotlinked, are still stored. Only applies while hotlinking is on."}
+            </p>
+          </div>
+          <ActionForm action={setKeepCopyAction}>
+            <input type="hidden" name="keep" value={String(!d.keepCopy)} />
+            <button className="c-btn-default">{d.keepCopy ? "Stop storing new imports" : "Store new imports again"}</button>
+          </ActionForm>
+        </div>
+      </Card>
+
+      {d.sourceOnly > 0 && (
+        <Note tone={d.sourceOnlyOff ? "warn" : "info"} icon={<Link2Off className="h-4 w-4" />}>
+          <strong className="font-semibold text-text">{n(d.sourceOnly)} chapters have no stored copy</strong>: they were imported after hotlinking went live, and their pages exist only at the source.
+          {d.sourceOnlyOff > 0 ? <> {n(d.sourceOnlyOff)} of them cannot be read right now because the source took the pages away (they come back by themselves if the source does).</> : <> None is unreadable at the moment.</>}
+          {d.keepCopy ? " New imports are being stored as well (the keep-copy setting is on)." : " New imports from sources that serve their pages are no longer stored."}
+        </Note>
+      )}
 
       {stale && d.mode !== "off" && (
         <Note tone="warn" icon={<Timer className="h-4 w-4" />}>

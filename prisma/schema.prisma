@@ -192,6 +192,8 @@ model Chapter {
   srcCheckedAt DateTime?
   srcFails     Int      @default(0)
   srcOff       Boolean  @default(false)
+  /// no stored copy: the pages exist only at the source (imported after hotlinking went live). The reader then has no fallback.
+  srcOnly      Boolean  @default(false)
   /// total stored bytes for this chapter
   bytes Int @default(0)
   /// perceptual hash of the first page (cross-source dedupe)

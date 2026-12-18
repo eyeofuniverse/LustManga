@@ -57,7 +57,7 @@ export function DownloadChapter({
       let list: PageList = { title: title ?? "", number: chapter, chapters: 1, pages: pages ?? [], bytes: 0 };
       if (!pages) {
         const r = await fetch(`/api/pages?id=${publicId}&chapter=${chapter}`, { signal: ctrl.signal });
-        if (!r.ok) throw new Error(r.status === 429 ? "Too many downloads at once. Try again in a minute." : "Could not load this chapter.");
+        if (!r.ok) throw new Error(r.status === 429 ? "Too many downloads at once. Try again in a minute." : r.status === 409 ? "This chapter cannot be downloaded. Read it online instead." : "Could not load this chapter.");
         list = (await r.json()) as PageList;
       }
       if (!list.pages.length) throw new Error("This chapter has no pages.");

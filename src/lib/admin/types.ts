@@ -217,6 +217,10 @@ export interface LinkHealthData {
   /** chapters with a saved address / ready chapters with none (those are read from our own copy only) */
   linked: number;
   ownOnly: number;
+  /** chapters imported without a stored copy, and how many of those cannot be read right now (their address is switched off) */
+  sourceOnly: number;
+  sourceOnlyOff: number;
+  keepCopy: boolean;
   checkedRecently: number;
   dueNow: number;
   checkedLast24h: number;

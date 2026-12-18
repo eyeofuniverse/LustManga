@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cdn } from "@/lib/cdn";
+import { pageUrls } from "@/lib/hotlink";
 import { pagesOf } from "@/lib/pages";
 import { getReaderData } from "@/lib/queries";
 import { clientIp, makeLimiter } from "@/lib/ratelimit";
@@ -20,12 +21,19 @@ export async function GET(req: Request) {
     const data = await getReaderData(id, chapter);
     if (!data) return NextResponse.json({ error: "not found" }, { status: 404 });
     const pages = pagesOf({ id: data.current.id, pageData: data.current.pageData }, data.work.mediaId);
+    // a chapter with no stored copy can only be built from an address on this site (/px/...); the source's own is another site
+    let srcs = pages.map((p) => cdn(p.key)!);
+    if (data.current.srcOnly) {
+      const urls = pageUrls(data.current, pages.length, data.work.publicId);
+      if (!urls || !urls.every((u) => u.startsWith("/"))) return NextResponse.json({ error: "not available" }, { status: 409 });
+      srcs = urls;
+    }
     return NextResponse.json(
       {
         title: data.work.title,
         number: data.current.number,
         chapters: data.chapters.length,
-        pages: pages.map((p) => ({ src: cdn(p.key)! })),
+        pages: srcs.map((src) => ({ src })),
         bytes: pages.reduce((n, p) => n + p.bytes, 0),
       },
       { headers: { "Cache-Control": "private, max-age=300" } },

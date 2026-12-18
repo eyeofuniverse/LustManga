@@ -6,7 +6,7 @@ import { slug, upsertTags } from "@/lib/tags";
 import { cleanTitle } from "@/lib/titles";
 import { attachSource, findDuplicate, findSimilar, normTitle, recordCandidate } from "@/lib/dedupe";
 import * as hm from "@/lib/sources/hitomi";
-import { HITOMI_PROXY } from "@/lib/hotlink";
+import { HITOMI_PROXY, skipCopyNow } from "@/lib/hotlink";
 import type { HGallery } from "@/lib/sources/hitomi";
 import {
   Budget,
@@ -183,6 +183,7 @@ async function processGallery(id: number, seed: number, c: Ctx): Promise<void> {
         budget,
         o.log,
         PAGE_CONCURRENCY,
+        !(await skipCopyNow(HITOMI_PROXY, work.needsReview)), // no stored copy: the pages come through /px/h
       );
     } catch (e) {
       stats.errors.push(`gallery ${id}: ${(e as Error).message}`);

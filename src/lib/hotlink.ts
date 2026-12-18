@@ -78,18 +78,39 @@ export interface HotlinkMode {
   /** off: never. test: only the works listed in `hotlink.works`. on: every work that has an address. */
   mode: "off" | "test" | "on";
   works: Set<number>;
+  /** hotlink.keepCopy = true: new imports are stored in our own storage as before, even with hotlinking on */
+  keepCopy: boolean;
 }
 
 /** Read from the Setting table (`hotlink.mode`, `hotlink.works`); anything unexpected means off. */
 export const hotlinkMode = memo(30, async (): Promise<HotlinkMode> => {
-  const rows = await db(() => prisma.setting.findMany({ where: { key: { in: ["hotlink.mode", "hotlink.works"] } } }));
+  const rows = await db(() => prisma.setting.findMany({ where: { key: { in: ["hotlink.mode", "hotlink.works", "hotlink.keepCopy"] } } }));
   const by = new Map(rows.map((r) => [r.key, r.value]));
   const m = by.get("hotlink.mode");
   const w = by.get("hotlink.works");
   return {
     mode: m === "on" || m === "test" ? m : "off",
     works: new Set(Array.isArray(w) ? w.filter((n): n is number => Number.isInteger(n)) : []),
+    keepCopy: by.get("hotlink.keepCopy") === true,
   };
 });
+
+/**
+ * Should a chapter being imported skip our own stored copy of its pages? Only when hotlinking is fully on (not off or a
+ * test), the chapter has a source address that will actually serve it, the work is not waiting for a person to look at
+ * its pages (the review queue shows them from our copy), and the keep-copy setting has not been turned on. Pure.
+ */
+export function skipsCopy(h: HotlinkMode, srcBase: string | null | undefined, heldForReview: boolean): boolean {
+  return h.mode === "on" && !h.keepCopy && !!srcBase && !heldForReview;
+}
+
+/** The same decision, reading the switch from the Settings table. Anything unexpected means "keep our own copy". */
+export async function skipCopyNow(srcBase: string | null | undefined, heldForReview: boolean): Promise<boolean> {
+  try {
+    return skipsCopy(await hotlinkMode(), srcBase, heldForReview);
+  } catch {
+    return false;
+  }
+}
 
 export const hotlinkApplies = (h: HotlinkMode, publicId: number) => h.mode === "on" || (h.mode === "test" && h.works.has(publicId));

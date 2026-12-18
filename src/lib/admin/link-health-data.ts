@@ -22,7 +22,7 @@ function chapterRows(list: Raw[]): LinkChapterRow[] {
 export async function readLinkHealth(): Promise<LinkHealthData> {
   const [settings, bySource, counts, suspect, off, events] = await db(() =>
     Promise.all([
-      prisma.setting.findMany({ where: { key: { in: ["hotlink.mode", "hotlink.works", "hotlink.health"] } } }),
+      prisma.setting.findMany({ where: { key: { in: ["hotlink.mode", "hotlink.works", "hotlink.health", "hotlink.keepCopy"] } } }),
       prisma.$queryRaw<{ where: string; healthy: number; suspect: number; off: number; unchecked: number }[]>(Prisma.sql`
         SELECT ${WHERE} AS "where",
           (count(*) FILTER (WHERE NOT c."srcOff" AND c."srcFails" = 0 AND c."srcCheckedAt" IS NOT NULL))::int AS healthy,
@@ -31,7 +31,7 @@ export async function readLinkHealth(): Promise<LinkHealthData> {
           (count(*) FILTER (WHERE NOT c."srcOff" AND c."srcFails" = 0 AND c."srcCheckedAt" IS NULL))::int AS unchecked
         FROM "Chapter" c WHERE c."srcBase" IS NOT NULL AND c.status = 'READY'
         GROUP BY 1 ORDER BY count(*) DESC`),
-      prisma.$queryRaw<{ linked: number; ownOnly: number; recent: number; due: number; day: number }[]>(Prisma.sql`
+      prisma.$queryRaw<{ linked: number; ownOnly: number; recent: number; due: number; day: number; srcOnly: number; srcOnlyOff: number }[]>(Prisma.sql`
         SELECT
           (count(*) FILTER (WHERE c."srcBase" IS NOT NULL))::int AS linked,
           (count(*) FILTER (WHERE c."srcBase" IS NULL))::int AS "ownOnly",
@@ -40,7 +40,9 @@ export async function readLinkHealth(): Promise<LinkHealthData> {
                (NOT c."srcOff" AND c."srcFails" = 0 AND (c."srcCheckedAt" IS NULL OR c."srcCheckedAt" < now() - make_interval(days => ${RECHECK_OK_DAYS}::int)))
             OR (NOT c."srcOff" AND c."srcFails" > 0 AND c."srcCheckedAt" < now() - make_interval(mins => ${RECHECK_FAIL_MINUTES}::int))
             OR (c."srcOff" AND c."srcCheckedAt" < now() - make_interval(days => ${RECHECK_OFF_DAYS}::int)))))::int AS due,
-          (count(*) FILTER (WHERE c."srcBase" IS NOT NULL AND c."srcCheckedAt" > now() - interval '24 hours'))::int AS day
+          (count(*) FILTER (WHERE c."srcBase" IS NOT NULL AND c."srcCheckedAt" > now() - interval '24 hours'))::int AS day,
+          (count(*) FILTER (WHERE c."srcOnly"))::int AS "srcOnly",
+          (count(*) FILTER (WHERE c."srcOnly" AND c."srcOff"))::int AS "srcOnlyOff"
         FROM "Chapter" c JOIN "Work" w ON w.id = c."workId" WHERE c.status = 'READY'`),
       prisma.$queryRaw<Raw[]>(Prisma.sql`
         SELECT c.id, c.number, w."publicId", w.title, w.language, ${WHERE} AS "where", c."srcFails" AS fails, c."srcCheckedAt" AS "checkedAt"
@@ -62,7 +64,7 @@ export async function readLinkHealth(): Promise<LinkHealthData> {
   const works = by.get("hotlink.works");
   const h = by.get("hotlink.health");
   const last = h && typeof h === "object" && !Array.isArray(h) && typeof (h as { at?: unknown }).at === "string" ? (h as NonNullable<LinkHealthData["last"]>) : null;
-  const c = counts[0] ?? { linked: 0, ownOnly: 0, recent: 0, due: 0, day: 0 };
+  const c = counts[0] ?? { linked: 0, ownOnly: 0, recent: 0, due: 0, day: 0, srcOnly: 0, srcOnlyOff: 0 };
   const sources: LinkSourceRow[] = bySource.map((r) => ({ where: r.where, healthy: r.healthy, suspect: r.suspect, off: r.off, unchecked: r.unchecked }));
   const eventRows: LinkEventRow[] = events.map((e) => ({ id: e.id, at: e.createdAt, action: e.action, chapterId: e.targetId, diff: e.diff }));
 
@@ -73,6 +75,9 @@ export async function readLinkHealth(): Promise<LinkHealthData> {
     last,
     linked: c.linked,
     ownOnly: c.ownOnly,
+    sourceOnly: c.srcOnly,
+    sourceOnlyOff: c.srcOnlyOff,
+    keepCopy: by.get("hotlink.keepCopy") === true,
     checkedRecently: c.recent,
     dueNow: c.due,
     checkedLast24h: c.day,

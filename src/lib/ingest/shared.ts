@@ -91,6 +91,8 @@ export async function storeChapterPages(
   budget: Budget,
   log: (m: string) => void,
   concurrency = 12,
+  /** false: every page is still downloaded and checked (size, hash, that it decodes) but nothing is uploaded; the chapter is then source-only */
+  copy = true,
 ): Promise<void> {
   await db(() => prisma.chapter.update({ where: { id: chapterId }, data: { status: "FETCHING", error: null } }));
   try {
@@ -103,11 +105,11 @@ export async function storeChapterPages(
           try {
             const img = await toWebp(raw);
             if (img.truncated) log(`  page ${ref.n}: the source file is cut off; stored what decodes`);
-            await r2Put(pageKey(work.mediaId, chapterId, ref.n), img.data);
+            if (copy) await r2Put(pageKey(work.mediaId, chapterId, ref.n), img.data);
             return { tuple: [img.width, img.height, img.bytes] as PageTuple, phash: img.phash as string | null };
           } catch (e) {
             if (e instanceof UnsupportedImageError && isAvifSequence(raw)) {
-              await r2Put(pageKey(work.mediaId, chapterId, ref.n, "avif"), raw, "image/avif");
+              if (copy) await r2Put(pageKey(work.mediaId, chapterId, ref.n, "avif"), raw, "image/avif");
               return { tuple: [ref.dims?.width ?? 0, ref.dims?.height ?? 0, raw.length, "avif"] as PageTuple, phash: null as string | null };
             }
             throw e;
@@ -129,7 +131,8 @@ export async function storeChapterPages(
           pageCount: pages.length,
           pageData: pages.map((p) => p.tuple) as unknown as number[][],
           // an INT4 column: a gallery of more than 2 GB (a 4.7 GB one exists) made this update fail, so the chapter never became READY
-          bytes: Math.min(2_147_483_647, pages.reduce((a, p) => a + p.tuple[2], 0)),
+          bytes: copy ? Math.min(2_147_483_647, pages.reduce((a, p) => a + p.tuple[2], 0)) : 0, // bytes in our storage: none for a source-only chapter
+          srcOnly: !copy,
           phash: pages.find((p) => p.phash)?.phash ?? null,
           publishedAt,
           error: null,

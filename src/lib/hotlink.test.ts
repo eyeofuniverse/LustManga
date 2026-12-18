@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { encodePages, pageUrls, safeBase, hotlinkApplies } from "./hotlink";
+import { encodePages, pageUrls, safeBase, hotlinkApplies, skipsCopy } from "./hotlink";
 
 const base = "https://m11.hentaiera.com/003/abcdef123/";
 
@@ -34,10 +34,10 @@ test("stored addresses are used only when they cover every page", () => {
 });
 
 test("the switch: off by default, test lists works, on covers all", () => {
-  assert.equal(hotlinkApplies({ mode: "off", works: new Set([5]) }, 5), false);
-  assert.equal(hotlinkApplies({ mode: "test", works: new Set([5]) }, 5), true);
-  assert.equal(hotlinkApplies({ mode: "test", works: new Set([5]) }, 6), false);
-  assert.equal(hotlinkApplies({ mode: "on", works: new Set() }, 6), true);
+  assert.equal(hotlinkApplies({ mode: "off", works: new Set([5]), keepCopy: false }, 5), false);
+  assert.equal(hotlinkApplies({ mode: "test", works: new Set([5]), keepCopy: false }, 5), true);
+  assert.equal(hotlinkApplies({ mode: "test", works: new Set([5]), keepCopy: false }, 6), false);
+  assert.equal(hotlinkApplies({ mode: "on", works: new Set(), keepCopy: false }, 6), true);
 });
 
 test("a Hitomi chapter points at our own proxy route, one address per page", () => {
@@ -51,4 +51,15 @@ test("a MangaDex chapter points at our own route, and a switched-off address is 
   assert.equal(pageUrls({ srcBase: "md:not-a-uuid" }, 2, 5), null);
   assert.equal(pageUrls({ srcBase: `md:${id}`, srcOff: true }, 2, 5), null);
   assert.equal(pageUrls({ srcBase: base, srcExts: "ww", srcOff: true }, 2, 5), null);
+});
+
+test("a new import skips our own copy only when hotlinking is fully on, it has an address, and nobody has to review its pages", () => {
+  const on = { mode: "on" as const, works: new Set<number>(), keepCopy: false };
+  assert.equal(skipsCopy(on, "px:hitomi", false), true);
+  assert.equal(skipsCopy(on, "https://x.com/a/", false), true);
+  assert.equal(skipsCopy(on, null, false), false); // no address: our copy is the only source
+  assert.equal(skipsCopy(on, "px:hitomi", true), false); // held for review: the review queue shows our copy
+  assert.equal(skipsCopy({ ...on, mode: "test" }, "px:hitomi", false), false);
+  assert.equal(skipsCopy({ ...on, mode: "off" }, "px:hitomi", false), false);
+  assert.equal(skipsCopy({ ...on, keepCopy: true }, "px:hitomi", false), false); // the escape hatch
 });

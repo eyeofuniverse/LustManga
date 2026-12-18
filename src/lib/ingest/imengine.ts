@@ -7,7 +7,7 @@ import { attachSource, findDuplicate, findSimilar, normTitle, recordCandidate } 
 import * as im from "@/lib/sources/imengine";
 import { LANGUAGES, langCode } from "@/lib/sources/hitomi";
 import { statsToFields } from "@/lib/signals";
-import { encodePages } from "@/lib/hotlink";
+import { encodePages, skipCopyNow } from "@/lib/hotlink";
 import { cleanTitle } from "@/lib/titles";
 import {
   Budget,
@@ -161,6 +161,7 @@ async function processGallery(id: string, seed: number, listLang: string | null,
         budget,
         o.log,
         PAGE_CONCURRENCY,
+        !(await skipCopyNow(chapter.srcBase ?? enc?.base, work.needsReview)), // no stored copy when the source serves the pages itself
       );
       if (!work.coverKey) await storeCover(work.id, work.mediaId, await im.downloadImage(cfg, g.images[0]));
     } catch (e) {

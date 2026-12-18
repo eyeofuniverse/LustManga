@@ -45,13 +45,21 @@ export default async function ReadPage({ params, searchParams }: { params: Param
   const own = pagesOf({ id: data.current.id, pageData: data.current.pageData }, data.work.mediaId);
   // Pages straight from the source site when that is switched on for this work and its addresses are known; our own
   // copy is then only the fallback (and the only source for a work that has no address yet).
-  const hotlinked = hotlinkApplies(await hotlinkMode().catch((): HotlinkMode => ({ mode: "off", works: new Set() })), data.work.publicId)
+  // A chapter imported without a stored copy (srcOnly) has no other source of its pages, so it always loads from its address,
+  // whatever the switch says.
+  const only = data.current.srcOnly;
+  const hotlinked = only || hotlinkApplies(await hotlinkMode().catch((): HotlinkMode => ({ mode: "off", works: new Set(), keepCopy: false })), data.work.publicId)
     ? pageUrls(data.current, own.length, data.work.publicId)
     : null;
+  // the source took the pages away and we never kept a copy: there is nothing to show until the link check finds them again
+  if (only && !hotlinked) notFound();
   const pages = own.map((p, i) => ({
     n: p.n,
     src: hotlinked ? hotlinked[i] : cdn(p.key)!,
-    alt: hotlinked ? [cdn(p.key)!] : undefined,
+    alt: hotlinked && !only ? [cdn(p.key)!] : undefined,
+    // what "Download this chapter" fetches: our copy when there is one, else an address on this site (the source's own is
+    // another site, which the browser will not let a page read); null = not downloadable
+    dl: !only ? cdn(p.key)! : hotlinked && hotlinked[i].startsWith("/") ? hotlinked[i] : null,
     w: p.width,
     h: p.height,
   }));

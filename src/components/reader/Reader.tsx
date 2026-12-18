@@ -651,9 +651,11 @@ export function Reader({ work, chapter, pages, prev, next, chapters, startPage, 
                 </select>
               </Group>
             )}
-            <Group label="Offline">
-              <DownloadChapter publicId={work.publicId} slug={work.slug} chapter={chapter.number} pages={pages} title={work.title} label="Download this chapter (CBZ)" />
-            </Group>
+            {pages.every((p) => p.dl !== null) && (
+              <Group label="Offline">
+                <DownloadChapter publicId={work.publicId} slug={work.slug} chapter={chapter.number} pages={pages.map((p) => ({ src: p.dl ?? p.src }))} title={work.title} label="Download this chapter (CBZ)" />
+              </Group>
+            )}
             <button className="btn-ghost w-full !text-white/60" onClick={() => { set(DEFAULT_READER); try { localStorage.removeItem(HINT_KEY); } catch { /* ignore */ } }}>
               <RotateCcw className="h-4 w-4" /> Reset to defaults
             </button>
