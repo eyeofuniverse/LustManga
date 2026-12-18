@@ -149,6 +149,8 @@ model Work {
   @@index([needsReview, publish])
   @@index([translationGroupId])
   @@index([language, titleNorm])
+  // search is `titleNorm ILIKE '%term%'`: a trigram index turns a scan of every title (0.3-0.5 s each) into about 1 ms
+  @@index([titleNorm(ops: raw("gin_trgm_ops"))], type: Gin)
   @@index([slug])
 }
 

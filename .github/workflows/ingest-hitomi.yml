@@ -6,6 +6,7 @@ permissions:
 # Doujinshi / manga galleries from Hitomi: one Work per gallery (each language is its own
 # gallery; translations are linked through translationGroupId). Hard-tagged galleries are
 # recorded as metadata only; other flagged ones are held for an admin. Safe to re-run.
+# Schedules re-registered 2026-12-18: GitHub did not resume the cron triggers after this workflow was disabled and re-enabled.
 on:
   workflow_dispatch:
     inputs:

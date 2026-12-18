@@ -7,6 +7,7 @@ permissions:
 # this-month charts, and the favourites / ratings / upload times on each work's own page at Hentai2Read, HentaiFox,
 # HentaiEra, AsmHentai and nhentai.xxx) decides Popular, Trending and Top rated, so a site with few readers of its
 # own still ranks sensibly. Safe to re-run: it only overwrites with fresh figures.
+# Schedules re-registered 2026-12-18: GitHub did not resume the cron triggers after this workflow was disabled and re-enabled.
 on:
   workflow_dispatch:
     inputs:

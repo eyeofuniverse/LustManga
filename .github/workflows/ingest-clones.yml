@@ -7,6 +7,7 @@ permissions:
 # three, as parallel jobs. Releases we already hold from another source are attached as an extra
 # source, not re-downloaded. Hard-tagged works are recorded as metadata only; other flagged ones are
 # held for an admin. Safe to re-run.
+# Schedules re-registered 2026-12-18: GitHub did not resume the cron triggers after this workflow was disabled and re-enabled.
 on:
   workflow_dispatch:
     inputs:

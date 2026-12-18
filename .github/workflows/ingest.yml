@@ -7,6 +7,7 @@ permissions:
 # Flagged works are held as DRAFT for an admin (see scripts/review.mts); clean works
 # auto-publish. Safe to re-run: targets are re-derived from the DB, popular mode
 # resumes from a saved cursor, update mode retries failed/new chapters.
+# Schedules re-registered 2026-12-18: GitHub did not resume the cron triggers after this workflow was disabled and re-enabled.
 on:
   workflow_dispatch:
     inputs:

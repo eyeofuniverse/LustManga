@@ -146,7 +146,8 @@ export interface UpdateCard extends WorkCard {
 }
 
 /**
- * Series ordered by their newest chapter, one row per series: the "Latest updates" page. A chapter's date is when it
+ * Series ordered by their newest chapter, one row per series: the "Latest updates" page. The newest chapter is looked up per series (only the series, a few
+ * thousand) instead of scanning every ready chapter of every work first: same rows, about a third of the time warm and far less cold. A chapter's date is when it
  * was published upstream (so a backlog fetch does not make 25 old chapters look brand new), else when we stored it.
  */
 async function listUpdatesFresh(o: Pick<ListOpts, "langs" | "exclude" | "page" | "pageSize">): Promise<{ items: UpdateCard[]; hasNext: boolean }> {
@@ -155,12 +156,12 @@ async function listUpdatesFresh(o: Pick<ListOpts, "langs" | "exclude" | "page" |
   const rows = await db(() =>
     prisma.$queryRaw<UpdateCard[]>(Prisma.sql`
       SELECT ${CARD}, u.number AS "chapterNumber", u.at AS "chapterAt"
-      FROM (
-        SELECT DISTINCT ON (c."workId") c."workId", c.number, coalesce(c."publishedAt", c."createdAt") AS at
-        FROM "Chapter" c WHERE c.status = 'READY'
-        ORDER BY c."workId", coalesce(c."publishedAt", c."createdAt") DESC, c.number DESC
-      ) u
-      JOIN "Work" w ON w.id = u."workId"
+      FROM "Work" w
+      JOIN LATERAL (
+        SELECT c.number, coalesce(c."publishedAt", c."createdAt") AS at
+        FROM "Chapter" c WHERE c."workId" = w.id AND c.status = 'READY'
+        ORDER BY coalesce(c."publishedAt", c."createdAt") DESC, c.number DESC LIMIT 1
+      ) u ON true
       WHERE ${where({ langs: o.langs, exclude: o.exclude })} AND w.kind = 'SERIES'
       ORDER BY u.at DESC, w.id DESC LIMIT ${size + 1} OFFSET ${(page - 1) * size}`),
   );

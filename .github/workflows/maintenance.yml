@@ -5,6 +5,7 @@ permissions:
   contents: read
 # Daily housekeeping: dependency health check, integrity verify (stored pages still load
 # through the CDN; broken chapters go back in the queue), recompute tag counts.
+# Schedules re-registered 2026-12-18: GitHub did not resume the cron triggers after this workflow was disabled and re-enabled.
 on:
   schedule:
     - cron: "30 11 * * *"
